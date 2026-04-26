@@ -1,0 +1,245 @@
+syntax = "proto3";
+
+package hospital;
+
+// ============================================================================
+// Common Structures and Enums
+// ============================================================================
+
+// Position structure for bed positioning
+message BedPosition {
+  int32 head_angle = 1;      // 0-90 degrees
+  int32 leg_angle = 2;       // 0-45 degrees
+  int32 height = 3;          // Height in cm (50-100)
+}
+
+// Patient weight information (for ICU beds)
+message PatientWeight {
+  double weight_kg = 1;
+  string timestamp = 2;
+  string measurement_status = 3;  // "stable", "fluctuating", "error"
+}
+
+// Heart rate history entry
+message HeartRateEntry {
+  int32 bpm = 1;
+  string timestamp = 2;
+}
+
+// Oxygen saturation reading
+message OxygenReading {
+  double spo2_percentage = 1;
+  int32 pulse_rate = 2;
+  string timestamp = 3;
+  string quality = 4;  // "good", "fair", "poor"
+}
+
+// Room environment settings
+message RoomEnvironment {
+  double temperature_celsius = 1;
+  int32 light_level = 2;  // 0-100 percentage
+  bool lights_on = 3;
+}
+
+// Device information
+message DeviceInfo {
+  string device_id = 1;
+  string device_type = 2;
+  string location = 3;
+  string status = 4;  // "online", "offline", "maintenance"
+}
+
+// ============================================================================
+// Exception/Error Messages
+// ============================================================================
+
+message ErrorResponse {
+  string error_code = 1;
+  string message = 2;
+  string details = 3;
+}
+
+// ============================================================================
+// Request/Response Messages
+// ============================================================================
+
+// Bed Service Messages
+message SetPositionRequest {
+  string device_id = 1;
+  BedPosition position = 2;
+}
+
+message SetPositionResponse {
+  bool success = 1;
+  string message = 2;
+  ErrorResponse error = 3;
+}
+
+message GetPositionRequest {
+  string device_id = 1;
+}
+
+message GetPositionResponse {
+  BedPosition position = 1;
+  ErrorResponse error = 2;
+}
+
+// ICU Bed specific
+message GetPatientWeightRequest {
+  string device_id = 1;
+}
+
+message GetPatientWeightResponse {
+  PatientWeight weight = 1;
+  ErrorResponse error = 2;
+}
+
+// Ortho Bed specific
+message SetTractionRequest {
+  string device_id = 1;
+  double traction_force = 2;  // in kg
+}
+
+message SetTractionResponse {
+  bool success = 1;
+  string message = 2;
+  ErrorResponse error = 3;  // e.g., "OVERLOAD_ERROR" if force too high
+}
+
+// Patient Monitor Messages
+message GetVitalSignsRequest {
+  string device_id = 1;
+}
+
+message GetVitalSignsResponse {
+  string device_id = 1;
+  string status = 2;
+  ErrorResponse error = 3;
+}
+
+// Heart Monitor specific
+message GetHeartRateHistoryRequest {
+  string device_id = 1;
+  int32 last_n_readings = 2;  // Get last N readings
+}
+
+message GetHeartRateHistoryResponse {
+  repeated HeartRateEntry history = 1;  // Sequence of readings
+  ErrorResponse error = 2;
+}
+
+message GetCurrentHeartRateRequest {
+  string device_id = 1;
+}
+
+message GetCurrentHeartRateResponse {
+  int32 bpm = 1;
+  string status = 2;  // "normal", "high", "low", "critical"
+  ErrorResponse error = 3;
+}
+
+// Oxygen Monitor specific
+message GetOxygenLevelRequest {
+  string device_id = 1;
+}
+
+message GetOxygenLevelResponse {
+  OxygenReading reading = 1;
+  ErrorResponse error = 2;
+}
+
+// Room Manager Messages
+message SetLightRequest {
+  string device_id = 1;
+  bool on = 2;
+  int32 brightness = 3;  // 0-100
+}
+
+message SetLightResponse {
+  bool success = 1;
+  string message = 2;
+  ErrorResponse error = 3;
+}
+
+message SetTemperatureRequest {
+  string device_id = 1;
+  double target_celsius = 2;
+}
+
+message SetTemperatureResponse {
+  bool success = 1;
+  string message = 2;
+  ErrorResponse error = 3;
+}
+
+message GetRoomEnvironmentRequest {
+  string device_id = 1;
+}
+
+message GetRoomEnvironmentResponse {
+  RoomEnvironment environment = 1;
+  ErrorResponse error = 2;
+}
+
+// Device Discovery
+message ListDevicesRequest {
+  string device_type_filter = 1;  // empty for all devices
+}
+
+message ListDevicesResponse {
+  repeated DeviceInfo devices = 1;
+}
+
+// ============================================================================
+// Service Definitions
+// ============================================================================
+
+// Base Bed Service
+service BedService {
+  rpc SetPosition(SetPositionRequest) returns (SetPositionResponse);
+  rpc GetPosition(GetPositionRequest) returns (GetPositionResponse);
+}
+
+// ICU Bed Service (extends Bed functionality)
+service ICUBedService {
+  rpc SetPosition(SetPositionRequest) returns (SetPositionResponse);
+  rpc GetPosition(GetPositionRequest) returns (GetPositionResponse);
+  rpc GetPatientWeight(GetPatientWeightRequest) returns (GetPatientWeightResponse);
+}
+
+// Orthopedic Bed Service (extends Bed functionality)
+service OrthoBedService {
+  rpc SetPosition(SetPositionRequest) returns (SetPositionResponse);
+  rpc GetPosition(GetPositionRequest) returns (GetPositionResponse);
+  rpc SetTraction(SetTractionRequest) returns (SetTractionResponse);
+}
+
+// Base Patient Monitor Service
+service PatientMonitorService {
+  rpc GetVitalSigns(GetVitalSignsRequest) returns (GetVitalSignsResponse);
+}
+
+// Heart Monitor Service (extends Monitor functionality)
+service HeartMonitorService {
+  rpc GetVitalSigns(GetVitalSignsRequest) returns (GetVitalSignsResponse);
+  rpc GetCurrentHeartRate(GetCurrentHeartRateRequest) returns (GetCurrentHeartRateResponse);
+  rpc GetHeartRateHistory(GetHeartRateHistoryRequest) returns (GetHeartRateHistoryResponse);
+}
+
+// Oxygen Monitor Service (extends Monitor functionality)
+service OxygenMonitorService {
+  rpc GetVitalSigns(GetVitalSignsRequest) returns (GetVitalSignsResponse);
+  rpc GetOxygenLevel(GetOxygenLevelRequest) returns (GetOxygenLevelResponse);
+}
+
+// Room Manager Service
+service RoomManagerService {
+  rpc SetLight(SetLightRequest) returns (SetLightResponse);
+  rpc SetTemperature(SetTemperatureRequest) returns (SetTemperatureResponse);
+  rpc GetRoomEnvironment(GetRoomEnvironmentRequest) returns (GetRoomEnvironmentResponse);
+}
+
+// Device Discovery Service
+service DeviceDiscoveryService {
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+}

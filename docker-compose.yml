@@ -1,0 +1,77 @@
+services:
+  # Ground Floor Server (ICU and Emergency)
+  server-ground-floor:
+    build:
+      context: .
+      dockerfile: ./server/Dockerfile
+    container_name: hospital_server_ground_floor
+    hostname: server-ground-floor
+    ports:
+      - "50051:50051"
+    command: ["--floor", "ground", "--port", "50051"]
+    networks:
+      hospital_network:
+        ipv4_address: 172.25.0.10
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s = socket.socket(); s.connect(('localhost', 50051)); s.close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # First Floor Server (Orthopedics and General Care)
+  server-first-floor:
+    build:
+      context: .
+      dockerfile: ./server/Dockerfile
+    container_name: hospital_server_first_floor
+    hostname: server-first-floor
+    ports:
+      - "50052:50051"
+    command: ["--floor", "first", "--port", "50051"]
+    networks:
+      hospital_network:
+        ipv4_address: 172.25.0.11
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s = socket.socket(); s.connect(('localhost', 50051)); s.close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Java Client (Interactive Console)
+  client:
+    build:
+      context: .
+      dockerfile: ./client/Dockerfile
+    container_name: hospital_client
+    hostname: client
+    stdin_open: true
+    tty: true
+    environment:
+      - GROUND_FLOOR_HOST=172.25.0.10
+      - GROUND_FLOOR_PORT=50051
+      - FIRST_FLOOR_HOST=172.25.0.11
+      - FIRST_FLOOR_PORT=50051
+    networks:
+      hospital_network:
+        ipv4_address: 172.25.0.20
+    depends_on:
+      server-ground-floor:
+        condition: service_healthy
+      server-first-floor:
+        condition: service_healthy
+    restart: "no"
+
+networks:
+  hospital_network:
+    driver: bridge
+    name: hospital_network
+    ipam:
+      config:
+        - subnet: 172.25.0.0/16
+          gateway: 172.25.0.1
+
+# Made with Bob
