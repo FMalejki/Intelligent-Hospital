@@ -1,5 +1,4 @@
 services:
-  # Ground Floor Server (ICU and Emergency)
   server-ground-floor:
     build:
       context: .
@@ -20,7 +19,6 @@ services:
       retries: 3
       start_period: 10s
 
-  # First Floor Server (Orthopedics and General Care)
   server-first-floor:
     build:
       context: .
@@ -41,7 +39,6 @@ services:
       retries: 3
       start_period: 10s
 
-  # Java Client (Interactive Console)
   client:
     build:
       context: .
@@ -73,5 +70,3 @@ networks:
       config:
         - subnet: 172.25.0.0/16
           gateway: 172.25.0.1
-
-# Made with Bob

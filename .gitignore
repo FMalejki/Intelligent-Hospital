@@ -49,9 +49,6 @@ mvnw.cmd
 *~
 .DS_Store
 
-# Docker
-.dockerignore
-
 # Logs
 *.log
 logs/

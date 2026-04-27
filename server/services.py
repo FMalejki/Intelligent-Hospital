@@ -1,13 +1,8 @@
-"""
-gRPC service implementations for the Intelligent Hospital system.
-"""
-
 import grpc
 from concurrent import futures
 import sys
 import os
 
-# Add the generated proto files to the path
 sys.path.append(os.path.join(os.path.dirname(__file__), 'generated'))
 
 import hospital_pb2
@@ -16,32 +11,30 @@ from devices import DeviceRegistry, ICUBed, OrthoBed, HeartMonitor, OxygenMonito
 
 
 class ICUBedServiceImpl(hospital_pb2_grpc.ICUBedServiceServicer):
-    """Implementation of ICU Bed Service"""
     
     def __init__(self, registry: DeviceRegistry):
         self.registry = registry
     
     def SetPosition(self, request, context):
-        """Set bed position"""
         device = self.registry.get_device(request.device_id)
         
         if not device:
             return hospital_pb2.SetPositionResponse(
                 success=False,
-                message="Device not found",
+                message="Urzadzenie nie znalezione",
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Device {request.device_id} not found"
+                    message=f"Urzadzenie {request.device_id} nie znalezione"
                 )
             )
         
         if not isinstance(device, ICUBed):
             return hospital_pb2.SetPositionResponse(
                 success=False,
-                message="Device is not an ICU bed",
+                message="To nie jest lozko ICU",
                 error=hospital_pb2.ErrorResponse(
                     error_code="INVALID_DEVICE_TYPE",
-                    message="Device is not an ICU bed"
+                    message="To nie jest lozko ICU"
                 )
             )
         
@@ -67,14 +60,13 @@ class ICUBedServiceImpl(hospital_pb2_grpc.ICUBedServiceServicer):
             )
     
     def GetPosition(self, request, context):
-        """Get bed position"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, ICUBed):
             return hospital_pb2.GetPositionResponse(
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"ICU bed {request.device_id} not found"
+                    message=f"Lozko ICU {request.device_id} nie znalezione"
                 )
             )
         
@@ -88,14 +80,13 @@ class ICUBedServiceImpl(hospital_pb2_grpc.ICUBedServiceServicer):
         )
     
     def GetPatientWeight(self, request, context):
-        """Get patient weight"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, ICUBed):
             return hospital_pb2.GetPatientWeightResponse(
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"ICU bed {request.device_id} not found"
+                    message=f"Lozko ICU {request.device_id} nie znalezione"
                 )
             )
         
@@ -110,22 +101,20 @@ class ICUBedServiceImpl(hospital_pb2_grpc.ICUBedServiceServicer):
 
 
 class OrthoBedServiceImpl(hospital_pb2_grpc.OrthoBedServiceServicer):
-    """Implementation of Orthopedic Bed Service"""
     
     def __init__(self, registry: DeviceRegistry):
         self.registry = registry
     
     def SetPosition(self, request, context):
-        """Set bed position"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, OrthoBed):
             return hospital_pb2.SetPositionResponse(
                 success=False,
-                message="Ortho bed not found",
+                message="Lozko ortopedyczne nie znalezione",
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Ortho bed {request.device_id} not found"
+                    message=f"Lozko ortopedyczne {request.device_id} nie znalezione"
                 )
             )
         
@@ -145,14 +134,13 @@ class OrthoBedServiceImpl(hospital_pb2_grpc.OrthoBedServiceServicer):
             )
     
     def GetPosition(self, request, context):
-        """Get bed position"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, OrthoBed):
             return hospital_pb2.GetPositionResponse(
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Ortho bed {request.device_id} not found"
+                    message=f"Lozko ortopedyczne {request.device_id} nie znalezione"
                 )
             )
         
@@ -166,16 +154,15 @@ class OrthoBedServiceImpl(hospital_pb2_grpc.OrthoBedServiceServicer):
         )
     
     def SetTraction(self, request, context):
-        """Set traction force"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, OrthoBed):
             return hospital_pb2.SetTractionResponse(
                 success=False,
-                message="Ortho bed not found",
+                message="Lozko ortopedyczne nie znalezione",
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Ortho bed {request.device_id} not found"
+                    message=f"Lozko ortopedyczne {request.device_id} nie znalezione"
                 )
             )
         
@@ -192,20 +179,18 @@ class OrthoBedServiceImpl(hospital_pb2_grpc.OrthoBedServiceServicer):
 
 
 class HeartMonitorServiceImpl(hospital_pb2_grpc.HeartMonitorServiceServicer):
-    """Implementation of Heart Monitor Service"""
     
     def __init__(self, registry: DeviceRegistry):
         self.registry = registry
     
     def GetVitalSigns(self, request, context):
-        """Get vital signs status"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, HeartMonitor):
             return hospital_pb2.GetVitalSignsResponse(
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Heart monitor {request.device_id} not found"
+                    message=f"Monitor serca {request.device_id} nie znaleziony"
                 )
             )
         
@@ -216,14 +201,13 @@ class HeartMonitorServiceImpl(hospital_pb2_grpc.HeartMonitorServiceServicer):
         )
     
     def GetCurrentHeartRate(self, request, context):
-        """Get current heart rate"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, HeartMonitor):
             return hospital_pb2.GetCurrentHeartRateResponse(
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Heart monitor {request.device_id} not found"
+                    message=f"Monitor serca {request.device_id} nie znaleziony"
                 )
             )
         
@@ -234,14 +218,13 @@ class HeartMonitorServiceImpl(hospital_pb2_grpc.HeartMonitorServiceServicer):
         )
     
     def GetHeartRateHistory(self, request, context):
-        """Get heart rate history"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, HeartMonitor):
             return hospital_pb2.GetHeartRateHistoryResponse(
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Heart monitor {request.device_id} not found"
+                    message=f"Monitor serca {request.device_id} nie znaleziony"
                 )
             )
         
@@ -259,20 +242,18 @@ class HeartMonitorServiceImpl(hospital_pb2_grpc.HeartMonitorServiceServicer):
 
 
 class OxygenMonitorServiceImpl(hospital_pb2_grpc.OxygenMonitorServiceServicer):
-    """Implementation of Oxygen Monitor Service"""
     
     def __init__(self, registry: DeviceRegistry):
         self.registry = registry
     
     def GetVitalSigns(self, request, context):
-        """Get vital signs status"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, OxygenMonitor):
             return hospital_pb2.GetVitalSignsResponse(
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Oxygen monitor {request.device_id} not found"
+                    message=f"Monitor tlenu {request.device_id} nie znaleziony"
                 )
             )
         
@@ -283,14 +264,13 @@ class OxygenMonitorServiceImpl(hospital_pb2_grpc.OxygenMonitorServiceServicer):
         )
     
     def GetOxygenLevel(self, request, context):
-        """Get oxygen saturation level"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, OxygenMonitor):
             return hospital_pb2.GetOxygenLevelResponse(
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Oxygen monitor {request.device_id} not found"
+                    message=f"Monitor tlenu {request.device_id} nie znaleziony"
                 )
             )
         
@@ -306,22 +286,20 @@ class OxygenMonitorServiceImpl(hospital_pb2_grpc.OxygenMonitorServiceServicer):
 
 
 class RoomManagerServiceImpl(hospital_pb2_grpc.RoomManagerServiceServicer):
-    """Implementation of Room Manager Service"""
     
     def __init__(self, registry: DeviceRegistry):
         self.registry = registry
     
     def SetLight(self, request, context):
-        """Set room lighting"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, RoomManager):
             return hospital_pb2.SetLightResponse(
                 success=False,
-                message="Room manager not found",
+                message="Menedzer pokoju nie znaleziony",
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Room manager {request.device_id} not found"
+                    message=f"Menedzer pokoju {request.device_id} nie znaleziony"
                 )
             )
         
@@ -337,16 +315,15 @@ class RoomManagerServiceImpl(hospital_pb2_grpc.RoomManagerServiceServicer):
             )
     
     def SetTemperature(self, request, context):
-        """Set room temperature"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, RoomManager):
             return hospital_pb2.SetTemperatureResponse(
                 success=False,
-                message="Room manager not found",
+                message="Menedzer pokoju nie znaleziony",
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Room manager {request.device_id} not found"
+                    message=f"Menedzer pokoju {request.device_id} nie znaleziony"
                 )
             )
         
@@ -362,14 +339,13 @@ class RoomManagerServiceImpl(hospital_pb2_grpc.RoomManagerServiceServicer):
             )
     
     def GetRoomEnvironment(self, request, context):
-        """Get room environment"""
         device = self.registry.get_device(request.device_id)
         
         if not device or not isinstance(device, RoomManager):
             return hospital_pb2.GetRoomEnvironmentResponse(
                 error=hospital_pb2.ErrorResponse(
                     error_code="DEVICE_NOT_FOUND",
-                    message=f"Room manager {request.device_id} not found"
+                    message=f"Menedzer pokoju {request.device_id} nie znaleziony"
                 )
             )
         
@@ -384,13 +360,11 @@ class RoomManagerServiceImpl(hospital_pb2_grpc.RoomManagerServiceServicer):
 
 
 class DeviceDiscoveryServiceImpl(hospital_pb2_grpc.DeviceDiscoveryServiceServicer):
-    """Implementation of Device Discovery Service"""
     
     def __init__(self, registry: DeviceRegistry):
         self.registry = registry
     
     def ListDevices(self, request, context):
-        """List all available devices"""
         devices = self.registry.list_devices(request.device_type_filter)
         
         device_infos = [
@@ -404,5 +378,3 @@ class DeviceDiscoveryServiceImpl(hospital_pb2_grpc.DeviceDiscoveryServiceService
         ]
         
         return hospital_pb2.ListDevicesResponse(devices=device_infos)
-
-# Made with Bob

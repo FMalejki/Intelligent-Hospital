@@ -8,37 +8,26 @@ import io.grpc.StatusRuntimeException;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Interactive Java client for the Intelligent Hospital system.
- * Provides a console-based interface to control all hospital devices.
- */
 public class HospitalClient {
     
     private final Map<String, ManagedChannel> channels = new HashMap<>();
     private final Map<String, DeviceDiscoveryServiceGrpc.DeviceDiscoveryServiceBlockingStub> discoveryStubs = new HashMap<>();
     private final Scanner scanner = new Scanner(System.in);
     
-    // Service stubs for different device types - per server
     private final Map<String, ICUBedServiceGrpc.ICUBedServiceBlockingStub> icuBedStubs = new HashMap<>();
     private final Map<String, OrthoBedServiceGrpc.OrthoBedServiceBlockingStub> orthoBedStubs = new HashMap<>();
     private final Map<String, HeartMonitorServiceGrpc.HeartMonitorServiceBlockingStub> heartMonitorStubs = new HashMap<>();
     private final Map<String, OxygenMonitorServiceGrpc.OxygenMonitorServiceBlockingStub> oxygenMonitorStubs = new HashMap<>();
     private final Map<String, RoomManagerServiceGrpc.RoomManagerServiceBlockingStub> roomManagerStubs = new HashMap<>();
     
-    // Device to server mapping
     private final Map<String, String> deviceToServer = new HashMap<>();
     
     public HospitalClient() {
-        // Constructor
     }
     
-    /**
-     * Connect to a server
-     */
     public void connectToServer(String name, String host, int port) {
-        System.out.println("Connecting to " + name + " at " + host + ":" + port + "...");
+        System.out.println("Laczenie z " + name + " pod " + host + ":" + port + "...");
         
-        // Simple forAddress approach - should work with Docker DNS
         ManagedChannel channel = ManagedChannelBuilder
             .forAddress(host, port)
             .usePlaintext()
@@ -46,37 +35,28 @@ public class HospitalClient {
         
         channels.put(name, channel);
         
-        // Create stubs for all services for this specific server
         icuBedStubs.put(name, ICUBedServiceGrpc.newBlockingStub(channel));
         orthoBedStubs.put(name, OrthoBedServiceGrpc.newBlockingStub(channel));
         heartMonitorStubs.put(name, HeartMonitorServiceGrpc.newBlockingStub(channel));
         oxygenMonitorStubs.put(name, OxygenMonitorServiceGrpc.newBlockingStub(channel));
         roomManagerStubs.put(name, RoomManagerServiceGrpc.newBlockingStub(channel));
         
-        // Create discovery stub for this server
         discoveryStubs.put(name, DeviceDiscoveryServiceGrpc.newBlockingStub(channel));
         
-        System.out.println("✓ Connected to " + name);
+        System.out.println("✓ Polaczono z " + name);
     }
     
-    /**
-     * Shutdown all connections
-     */
     public void shutdown() throws InterruptedException {
         for (ManagedChannel channel : channels.values()) {
             channel.shutdown().awaitTermination(5, TimeUnit.SECONDS);
         }
     }
     
-    /**
-     * List all devices from all connected servers
-     */
     public void listAllDevices() {
         System.out.println("\n" + "=".repeat(80));
-        System.out.println("AVAILABLE DEVICES");
+        System.out.println("DOSTEPNE URZADZENIA");
         System.out.println("=".repeat(80));
         
-        // Clear and rebuild device-to-server mapping
         deviceToServer.clear();
         
         for (Map.Entry<String, DeviceDiscoveryServiceGrpc.DeviceDiscoveryServiceBlockingStub> entry :
@@ -93,7 +73,6 @@ public class HospitalClient {
                 System.out.println("-".repeat(80));
                 
                 for (Hospital.DeviceInfo device : response.getDevicesList()) {
-                    // Map device ID to server name
                     deviceToServer.put(device.getDeviceId(), serverName);
                     
                     System.out.printf("  %-25s | %-20s | %s\n",
@@ -103,22 +82,17 @@ public class HospitalClient {
                     );
                 }
             } catch (StatusRuntimeException e) {
-                System.err.println("Error listing devices from " + serverName + ": " + e.getStatus());
+                System.err.println("Blad listowania urzadzen z " + serverName + ": " + e.getStatus());
             }
         }
         System.out.println("=".repeat(80) + "\n");
     }
     
-    /**
-     * Find which server has a device
-     */
     private String findServerForDevice(String deviceId) {
-        // If we already know, return it
         if (deviceToServer.containsKey(deviceId)) {
             return deviceToServer.get(deviceId);
         }
         
-        // Otherwise, query all servers
         for (Map.Entry<String, DeviceDiscoveryServiceGrpc.DeviceDiscoveryServiceBlockingStub> entry :
              discoveryStubs.entrySet()) {
             
@@ -136,43 +110,38 @@ public class HospitalClient {
                     }
                 }
             } catch (StatusRuntimeException e) {
-                // Continue to next server
             }
         }
         
-        return null; // Device not found
+        return null;
     }
     
-    /**
-     * Control ICU Bed
-     */
     public void controlICUBed(String deviceId) {
-        // Find which server has this device
         String serverName = findServerForDevice(deviceId);
         if (serverName == null) {
-            System.out.println("✗ Error: ICU bed " + deviceId + " not found");
+            System.out.println("✗ Blad: Lozko OIOM " + deviceId + " nie znalezione");
             return;
         }
         
         ICUBedServiceGrpc.ICUBedServiceBlockingStub stub = icuBedStubs.get(serverName);
         
-        System.out.println("\n--- ICU Bed Control: " + deviceId + " ---");
-        System.out.println("1. Set Position");
-        System.out.println("2. Get Position");
-        System.out.println("3. Get Patient Weight");
-        System.out.print("Choose action: ");
+        System.out.println("\n--- Sterowanie lozkiem OIOM: " + deviceId + " ---");
+        System.out.println("1. Ustaw pozycje");
+        System.out.println("2. Pobierz pozycje");
+        System.out.println("3. Pobierz wage pacjenta");
+        System.out.print("Wybierz akcje: ");
         
         int choice = scanner.nextInt();
-        scanner.nextLine(); // consume newline
+        scanner.nextLine();
         
         try {
             switch (choice) {
                 case 1:
-                    System.out.print("Head angle (0-90): ");
+                    System.out.print("Kat glowy (0-90): ");
                     int headAngle = scanner.nextInt();
-                    System.out.print("Leg angle (0-45): ");
+                    System.out.print("Kat nog (0-45): ");
                     int legAngle = scanner.nextInt();
-                    System.out.print("Height (50-100 cm): ");
+                    System.out.print("Wysokosc (50-100 cm): ");
                     int height = scanner.nextInt();
                     scanner.nextLine();
                     
@@ -192,7 +161,7 @@ public class HospitalClient {
                     if (setPosResp.getSuccess()) {
                         System.out.println("✓ " + setPosResp.getMessage());
                     } else {
-                        System.out.println("✗ Error: " + setPosResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + setPosResp.getError().getMessage());
                     }
                     break;
                     
@@ -204,13 +173,13 @@ public class HospitalClient {
                     Hospital.GetPositionResponse getPosResp = stub.getPosition(getPosReq);
                     
                     if (getPosResp.hasError()) {
-                        System.out.println("✗ Error: " + getPosResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + getPosResp.getError().getMessage());
                     } else {
                         Hospital.BedPosition pos = getPosResp.getPosition();
-                        System.out.println("Current Position:");
-                        System.out.println("  Head angle: " + pos.getHeadAngle() + "°");
-                        System.out.println("  Leg angle: " + pos.getLegAngle() + "°");
-                        System.out.println("  Height: " + pos.getHeight() + " cm");
+                        System.out.println("Aktualna pozycja:");
+                        System.out.println("  Kat glowy: " + pos.getHeadAngle() + "°");
+                        System.out.println("  Kat nog: " + pos.getLegAngle() + "°");
+                        System.out.println("  Wysokosc: " + pos.getHeight() + " cm");
                     }
                     break;
                     
@@ -222,42 +191,38 @@ public class HospitalClient {
                     Hospital.GetPatientWeightResponse weightResp = stub.getPatientWeight(weightReq);
                     
                     if (weightResp.hasError()) {
-                        System.out.println("✗ Error: " + weightResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + weightResp.getError().getMessage());
                     } else {
                         Hospital.PatientWeight weight = weightResp.getWeight();
-                        System.out.println("Patient Weight:");
-                        System.out.println("  Weight: " + weight.getWeightKg() + " kg");
+                        System.out.println("Waga pacjenta:");
+                        System.out.println("  Waga: " + weight.getWeightKg() + " kg");
                         System.out.println("  Status: " + weight.getMeasurementStatus());
-                        System.out.println("  Timestamp: " + weight.getTimestamp());
+                        System.out.println("  Czas: " + weight.getTimestamp());
                     }
                     break;
                     
                 default:
-                    System.out.println("Invalid choice");
+                    System.out.println("Nieprawidlowy wybor");
             }
         } catch (StatusRuntimeException e) {
-            System.err.println("RPC failed: " + e.getStatus());
+            System.err.println("Blad RPC: " + e.getStatus());
         }
     }
     
-    /**
-     * Control Orthopedic Bed
-     */
     public void controlOrthoBed(String deviceId) {
-        // Find which server has this device
         String serverName = findServerForDevice(deviceId);
         if (serverName == null) {
-            System.out.println("✗ Error: Orthopedic bed " + deviceId + " not found");
+            System.out.println("✗ Blad: Lozko ortopedyczne " + deviceId + " nie znalezione");
             return;
         }
         
         OrthoBedServiceGrpc.OrthoBedServiceBlockingStub stub = orthoBedStubs.get(serverName);
         
-        System.out.println("\n--- Orthopedic Bed Control: " + deviceId + " ---");
-        System.out.println("1. Set Position");
-        System.out.println("2. Get Position");
-        System.out.println("3. Set Traction");
-        System.out.print("Choose action: ");
+        System.out.println("\n--- Sterowanie lozkiem ortopedycznym: " + deviceId + " ---");
+        System.out.println("1. Ustaw pozycje");
+        System.out.println("2. Pobierz pozycje");
+        System.out.println("3. Ustaw wyciag");
+        System.out.print("Wybierz akcje: ");
         
         int choice = scanner.nextInt();
         scanner.nextLine();
@@ -265,11 +230,11 @@ public class HospitalClient {
         try {
             switch (choice) {
                 case 1:
-                    System.out.print("Head angle (0-90): ");
+                    System.out.print("Kat glowy (0-90): ");
                     int headAngle = scanner.nextInt();
-                    System.out.print("Leg angle (0-45): ");
+                    System.out.print("Kat nog (0-45): ");
                     int legAngle = scanner.nextInt();
-                    System.out.print("Height (50-100 cm): ");
+                    System.out.print("Wysokosc (50-100 cm): ");
                     int height = scanner.nextInt();
                     scanner.nextLine();
                     
@@ -289,7 +254,7 @@ public class HospitalClient {
                     if (setPosResp.getSuccess()) {
                         System.out.println("✓ " + setPosResp.getMessage());
                     } else {
-                        System.out.println("✗ Error: " + setPosResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + setPosResp.getError().getMessage());
                     }
                     break;
                     
@@ -301,18 +266,18 @@ public class HospitalClient {
                     Hospital.GetPositionResponse getPosResp = stub.getPosition(getPosReq);
                     
                     if (getPosResp.hasError()) {
-                        System.out.println("✗ Error: " + getPosResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + getPosResp.getError().getMessage());
                     } else {
                         Hospital.BedPosition pos = getPosResp.getPosition();
-                        System.out.println("Current Position:");
-                        System.out.println("  Head angle: " + pos.getHeadAngle() + "°");
-                        System.out.println("  Leg angle: " + pos.getLegAngle() + "°");
-                        System.out.println("  Height: " + pos.getHeight() + " cm");
+                        System.out.println("Aktualna pozycja:");
+                        System.out.println("  Kat glowy: " + pos.getHeadAngle() + "°");
+                        System.out.println("  Kat nog: " + pos.getLegAngle() + "°");
+                        System.out.println("  Wysokosc: " + pos.getHeight() + " cm");
                     }
                     break;
                     
                 case 3:
-                    System.out.print("Traction force (0-15 kg): ");
+                    System.out.print("Sila wyciagu (0-15 kg): ");
                     double force = scanner.nextDouble();
                     scanner.nextLine();
                     
@@ -326,35 +291,31 @@ public class HospitalClient {
                     if (tractionResp.getSuccess()) {
                         System.out.println("✓ " + tractionResp.getMessage());
                     } else {
-                        System.out.println("✗ Error: " + tractionResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + tractionResp.getError().getMessage());
                     }
                     break;
                     
                 default:
-                    System.out.println("Invalid choice");
+                    System.out.println("Nieprawidlowy wybor");
             }
         } catch (StatusRuntimeException e) {
-            System.err.println("RPC failed: " + e.getStatus());
+            System.err.println("Blad RPC: " + e.getStatus());
         }
     }
     
-    /**
-     * Control Heart Monitor
-     */
     public void controlHeartMonitor(String deviceId) {
-        // Find which server has this device
         String serverName = findServerForDevice(deviceId);
         if (serverName == null) {
-            System.out.println("✗ Error: Heart monitor " + deviceId + " not found");
+            System.out.println("✗ Blad: Monitor serca " + deviceId + " nie znaleziony");
             return;
         }
         
         HeartMonitorServiceGrpc.HeartMonitorServiceBlockingStub stub = heartMonitorStubs.get(serverName);
         
-        System.out.println("\n--- Heart Monitor Control: " + deviceId + " ---");
-        System.out.println("1. Get Current Heart Rate");
-        System.out.println("2. Get Heart Rate History");
-        System.out.print("Choose action: ");
+        System.out.println("\n--- Sterowanie monitorem serca: " + deviceId + " ---");
+        System.out.println("1. Pobierz aktualne tetno");
+        System.out.println("2. Pobierz historie tetna");
+        System.out.print("Wybierz akcje: ");
         
         int choice = scanner.nextInt();
         scanner.nextLine();
@@ -369,16 +330,16 @@ public class HospitalClient {
                     Hospital.GetCurrentHeartRateResponse hrResp = stub.getCurrentHeartRate(hrReq);
                     
                     if (hrResp.hasError()) {
-                        System.out.println("✗ Error: " + hrResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + hrResp.getError().getMessage());
                     } else {
-                        System.out.println("Current Heart Rate:");
+                        System.out.println("Aktualne tetno:");
                         System.out.println("  BPM: " + hrResp.getBpm());
                         System.out.println("  Status: " + hrResp.getStatus());
                     }
                     break;
                     
                 case 2:
-                    System.out.print("Number of readings to retrieve: ");
+                    System.out.print("Liczba odczytow do pobrania: ");
                     int n = scanner.nextInt();
                     scanner.nextLine();
                     
@@ -390,9 +351,9 @@ public class HospitalClient {
                     Hospital.GetHeartRateHistoryResponse histResp = stub.getHeartRateHistory(histReq);
                     
                     if (histResp.hasError()) {
-                        System.out.println("✗ Error: " + histResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + histResp.getError().getMessage());
                     } else {
-                        System.out.println("Heart Rate History (" + histResp.getHistoryCount() + " readings):");
+                        System.out.println("Historia tetna (" + histResp.getHistoryCount() + " odczytow):");
                         for (Hospital.HeartRateEntry entry : histResp.getHistoryList()) {
                             System.out.println("  " + entry.getTimestamp() + " - " + entry.getBpm() + " BPM");
                         }
@@ -400,28 +361,24 @@ public class HospitalClient {
                     break;
                     
                 default:
-                    System.out.println("Invalid choice");
+                    System.out.println("Nieprawidlowy wybor");
             }
         } catch (StatusRuntimeException e) {
-            System.err.println("RPC failed: " + e.getStatus());
+            System.err.println("Blad RPC: " + e.getStatus());
         }
     }
     
-    /**
-     * Control Oxygen Monitor
-     */
     public void controlOxygenMonitor(String deviceId) {
-        // Find which server has this device
         String serverName = findServerForDevice(deviceId);
         if (serverName == null) {
-            System.out.println("✗ Error: Oxygen monitor " + deviceId + " not found");
+            System.out.println("✗ Blad: Monitor tlenu " + deviceId + " nie znaleziony");
             return;
         }
         
         OxygenMonitorServiceGrpc.OxygenMonitorServiceBlockingStub stub = oxygenMonitorStubs.get(serverName);
         
-        System.out.println("\n--- Oxygen Monitor Control: " + deviceId + " ---");
-        System.out.println("Getting oxygen saturation level...");
+        System.out.println("\n--- Sterowanie monitorem tlenu: " + deviceId + " ---");
+        System.out.println("Pobieranie poziomu saturacji tlenu...");
         
         try {
             Hospital.GetOxygenLevelRequest oxyReq = Hospital.GetOxygenLevelRequest.newBuilder()
@@ -431,38 +388,34 @@ public class HospitalClient {
             Hospital.GetOxygenLevelResponse oxyResp = stub.getOxygenLevel(oxyReq);
             
             if (oxyResp.hasError()) {
-                System.out.println("✗ Error: " + oxyResp.getError().getMessage());
+                System.out.println("✗ Blad: " + oxyResp.getError().getMessage());
             } else {
                 Hospital.OxygenReading reading = oxyResp.getReading();
-                System.out.println("Oxygen Saturation:");
+                System.out.println("Saturacja tlenu:");
                 System.out.println("  SpO2: " + reading.getSpo2Percentage() + "%");
-                System.out.println("  Pulse Rate: " + reading.getPulseRate() + " BPM");
-                System.out.println("  Quality: " + reading.getQuality());
-                System.out.println("  Timestamp: " + reading.getTimestamp());
+                System.out.println("  Puls: " + reading.getPulseRate() + " BPM");
+                System.out.println("  Jakosc: " + reading.getQuality());
+                System.out.println("  Czas: " + reading.getTimestamp());
             }
         } catch (StatusRuntimeException e) {
-            System.err.println("RPC failed: " + e.getStatus());
+            System.err.println("Blad RPC: " + e.getStatus());
         }
     }
     
-    /**
-     * Control Room Manager
-     */
     public void controlRoomManager(String deviceId) {
-        // Find which server has this device
         String serverName = findServerForDevice(deviceId);
         if (serverName == null) {
-            System.out.println("✗ Error: Room manager " + deviceId + " not found");
+            System.out.println("✗ Blad: Zarzadca sali " + deviceId + " nie znaleziony");
             return;
         }
         
         RoomManagerServiceGrpc.RoomManagerServiceBlockingStub stub = roomManagerStubs.get(serverName);
         
-        System.out.println("\n--- Room Manager Control: " + deviceId + " ---");
-        System.out.println("1. Set Light");
-        System.out.println("2. Set Temperature");
-        System.out.println("3. Get Room Environment");
-        System.out.print("Choose action: ");
+        System.out.println("\n--- Sterowanie zarzadca sali: " + deviceId + " ---");
+        System.out.println("1. Ustaw swiatlo");
+        System.out.println("2. Ustaw temperature");
+        System.out.println("3. Pobierz srodowisko sali");
+        System.out.print("Wybierz akcje: ");
         
         int choice = scanner.nextInt();
         scanner.nextLine();
@@ -470,9 +423,9 @@ public class HospitalClient {
         try {
             switch (choice) {
                 case 1:
-                    System.out.print("Turn lights on? (true/false): ");
+                    System.out.print("Wlaczyc swiatlo? (true/false): ");
                     boolean on = scanner.nextBoolean();
-                    System.out.print("Brightness (0-100): ");
+                    System.out.print("Jasnosc (0-100): ");
                     int brightness = scanner.nextInt();
                     scanner.nextLine();
                     
@@ -487,12 +440,12 @@ public class HospitalClient {
                     if (lightResp.getSuccess()) {
                         System.out.println("✓ " + lightResp.getMessage());
                     } else {
-                        System.out.println("✗ Error: " + lightResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + lightResp.getError().getMessage());
                     }
                     break;
                     
                 case 2:
-                    System.out.print("Target temperature (18-28°C): ");
+                    System.out.print("Temperatura docelowa (18-28°C): ");
                     double temp = scanner.nextDouble();
                     scanner.nextLine();
                     
@@ -506,7 +459,7 @@ public class HospitalClient {
                     if (tempResp.getSuccess()) {
                         System.out.println("✓ " + tempResp.getMessage());
                     } else {
-                        System.out.println("✗ Error: " + tempResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + tempResp.getError().getMessage());
                     }
                     break;
                     
@@ -518,38 +471,35 @@ public class HospitalClient {
                     Hospital.GetRoomEnvironmentResponse envResp = stub.getRoomEnvironment(envReq);
                     
                     if (envResp.hasError()) {
-                        System.out.println("✗ Error: " + envResp.getError().getMessage());
+                        System.out.println("✗ Blad: " + envResp.getError().getMessage());
                     } else {
                         Hospital.RoomEnvironment env = envResp.getEnvironment();
-                        System.out.println("Room Environment:");
-                        System.out.println("  Temperature: " + env.getTemperatureCelsius() + "°C");
-                        System.out.println("  Lights: " + (env.getLightsOn() ? "ON" : "OFF"));
-                        System.out.println("  Light Level: " + env.getLightLevel() + "%");
+                        System.out.println("Srodowisko sali:");
+                        System.out.println("  Temperatura: " + env.getTemperatureCelsius() + "°C");
+                        System.out.println("  Swiatlo: " + (env.getLightsOn() ? "WLACZONE" : "WYLACZONE"));
+                        System.out.println("  Poziom swiatla: " + env.getLightLevel() + "%");
                     }
                     break;
                     
                 default:
-                    System.out.println("Invalid choice");
+                    System.out.println("Nieprawidlowy wybor");
             }
         } catch (StatusRuntimeException e) {
-            System.err.println("RPC failed: " + e.getStatus());
+            System.err.println("Blad RPC: " + e.getStatus());
         }
     }
     
-    /**
-     * Main interactive menu
-     */
     public void run() {
         System.out.println("\n" + "=".repeat(80));
-        System.out.println("INTELLIGENT HOSPITAL CONTROL SYSTEM");
+        System.out.println("SYSTEM STEROWANIA INTELIGENTNYM SZPITALEM");
         System.out.println("=".repeat(80));
         
         while (true) {
-            System.out.println("\nMain Menu:");
-            System.out.println("1. List all devices");
-            System.out.println("2. Control device");
-            System.out.println("0. Exit");
-            System.out.print("Choose option: ");
+            System.out.println("\nMenu glowne:");
+            System.out.println("1. Wylistuj wszystkie urzadzenia");
+            System.out.println("2. Steruj urzadzeniem");
+            System.out.println("0. Wyjscie");
+            System.out.print("Wybierz opcje: ");
             
             int choice = scanner.nextInt();
             scanner.nextLine();
@@ -560,16 +510,16 @@ public class HospitalClient {
                     break;
                     
                 case 2:
-                    System.out.print("Enter device ID: ");
+                    System.out.print("Podaj ID urzadzenia: ");
                     String deviceId = scanner.nextLine();
                     
-                    System.out.println("\nDevice Type:");
-                    System.out.println("1. ICU Bed");
-                    System.out.println("2. Orthopedic Bed");
-                    System.out.println("3. Heart Monitor");
-                    System.out.println("4. Oxygen Monitor");
-                    System.out.println("5. Room Manager");
-                    System.out.print("Choose device type: ");
+                    System.out.println("\nTyp urzadzenia:");
+                    System.out.println("1. Lozko OIOM");
+                    System.out.println("2. Lozko ortopedyczne");
+                    System.out.println("3. Monitor serca");
+                    System.out.println("4. Monitor tlenu");
+                    System.out.println("5. Zarzadca sali");
+                    System.out.print("Wybierz typ urzadzenia: ");
                     
                     int deviceType = scanner.nextInt();
                     scanner.nextLine();
@@ -591,33 +541,28 @@ public class HospitalClient {
                             controlRoomManager(deviceId);
                             break;
                         default:
-                            System.out.println("Invalid device type");
+                            System.out.println("Nieprawidlowy typ urzadzenia");
                     }
                     break;
                     
                 case 0:
-                    System.out.println("Exiting...");
+                    System.out.println("Zamykanie...");
                     return;
                     
                 default:
-                    System.out.println("Invalid option");
+                    System.out.println("Nieprawidlowa opcja");
             }
         }
     }
     
-    /**
-     * Main method
-     */
     public static void main(String[] args) {
         HospitalClient client = new HospitalClient();
         
-        // Parse command line arguments for server addresses
         String groundFloorHost = "localhost";
         int groundFloorPort = 50051;
         String firstFloorHost = "localhost";
         int firstFloorPort = 50052;
         
-        // Check for environment variables (for Docker)
         String envGroundHost = System.getenv("GROUND_FLOOR_HOST");
         String envGroundPort = System.getenv("GROUND_FLOOR_PORT");
         String envFirstHost = System.getenv("FIRST_FLOOR_HOST");
@@ -628,12 +573,10 @@ public class HospitalClient {
         if (envFirstHost != null) firstFloorHost = envFirstHost;
         if (envFirstPort != null) firstFloorPort = Integer.parseInt(envFirstPort);
         
-        // Connect to servers
-        client.connectToServer("Ground Floor", groundFloorHost, groundFloorPort);
-        client.connectToServer("First Floor", firstFloorHost, firstFloorPort);
+        client.connectToServer("Parter", groundFloorHost, groundFloorPort);
+        client.connectToServer("Pierwsze Pietro", firstFloorHost, firstFloorPort);
         
         try {
-            // Run interactive client
             client.run();
         } finally {
             try {
@@ -644,5 +587,3 @@ public class HospitalClient {
         }
     }
 }
-
-// Made with Bob
